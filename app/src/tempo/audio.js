@@ -31,6 +31,77 @@ export class Hangmero {
 const MINTAVETEL = 24000;
 
 /**
+ * A próba hangjának lejátszása. Nem <audio> elemmel, mert azt a telefon megállíthatja, ha egy másik app
+ * vagy az autó Bluetooth-a elkéri a hangot.
+ */
+export class HangLejatszo {
+  /** @param {Blob} blob */
+  constructor(blob) {
+    this.ctx = new AudioContext({ sampleRate: MINTAVETEL });
+    this.blob = blob;
+    this.hely = 0; // innen indult a lejátszás
+    this.kezdet = 0;
+    this.hossz = 0;
+    /** @type {AudioBuffer|null} */ this.buf = null;
+    /** @type {AudioBufferSourceNode|null} */ this.forras = null;
+  }
+
+  async betolt() {
+    this.buf = await this.ctx.decodeAudioData(await this.blob.arrayBuffer());
+    this.hossz = this.buf.duration;
+  }
+
+  get szol() {
+    return !!this.forras;
+  }
+
+  /** Amit éppen hallani lehet (mp): a Bluetooth késését is levonja. */
+  get most() {
+    if (!this.forras) return this.hely;
+    const eltelt = this.ctx.currentTime - this.kezdet - (this.ctx.outputLatency || 0);
+    return Math.min(this.hossz, this.hely + Math.max(0, eltelt));
+  }
+
+  indul() {
+    if (!this.buf || this.forras) return;
+    if (this.hely >= this.hossz - 0.05) this.hely = 0;
+    this.ctx.resume();
+    const f = this.ctx.createBufferSource();
+    f.buffer = this.buf;
+    f.connect(this.ctx.destination);
+    f.onended = () => {
+      if (this.forras !== f) return;
+      this.forras = null;
+      this.hely = this.hossz;
+    };
+    this.kezdet = this.ctx.currentTime;
+    f.start(0, this.hely);
+    this.forras = f;
+  }
+
+  megall() {
+    const f = this.forras;
+    if (!f) return;
+    this.hely = this.most;
+    this.forras = null;
+    f.stop();
+  }
+
+  /** @param {number} mp */
+  ugrik(mp) {
+    const ment = this.szol;
+    this.megall();
+    this.hely = Math.max(0, Math.min(this.hossz, mp));
+    if (ment) this.indul();
+  }
+
+  bezar() {
+    this.megall();
+    this.ctx.close();
+  }
+}
+
+/**
  * Felvett vagy betöltött hang feldolgozása.
  * @param {Blob} blob
  * @returns {Promise<{gorbe: Float32Array, hossz: number, wav: Blob}>}
