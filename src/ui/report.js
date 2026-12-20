@@ -11,6 +11,7 @@ export const NEVEK = /** @type {const} */ ([
   ['t5', 'T5 Szünetfigyelés felvétel közben'],
   ['t6', 'T6 Élő szókövetés'],
   ['t7', 'T7 Felvétel és felismerés egyszerre'],
+  ['nez', 'Nézéspróba'],
 ]);
 
 const KELL = {
@@ -32,6 +33,11 @@ export function itelet(id, mind) {
   const e = mind[id];
   if (!e || (!e.sorok.length && !Object.keys(e.valaszok).length)) return ['ures', 'Még nincs kész'];
   if (id === 't7') return ['info', e.kov || 'Lefutott'];
+  if (id === 'nez') {
+    const n = [['Álló', e.valaszok.nezallo], ['Fekvő', e.valaszok.nezfekvo]].filter(([, x]) => x && x !== 'kihagyva');
+    if (!n.length) return ['hianyos', 'Válaszolj a kérdésekre'];
+    return ['info', n.map(([a, x]) => `${a}: ${/** @type {any} */ (VALASZ)[x]}`).join(', ')];
+  }
   const v = /** @type {any} */ (KELL)[id].map((/** @type {string} */ k) => e.valaszok[k]);
   if (v.some((/** @type {string} */ x) => x === 'nem' || x === 'atalakitas')) return ['rossz', 'Nem felelt meg'];
   if (v.every((/** @type {string} */ x) => x === 'igen')) return ['jo', 'Megfelelt'];
@@ -55,7 +61,15 @@ export function javaslat(mind) {
   return ki;
 }
 
-const VALASZ = { igen: 'igen', nem: 'NEM', atalakitas: 'ÁTALAKÍTÁST KÉRT', kihagyva: 'nem próbálta' };
+const VALASZ = {
+  igen: 'igen',
+  nem: 'NEM',
+  atalakitas: 'ÁTALAKÍTÁST KÉRT',
+  kihagyva: 'nem próbálta',
+  nemzavaro: 'nem zavaró',
+  kicsit: 'kicsit látszik',
+  nagyon: 'nagyon látszik',
+};
 const KERDES = {
   szinkron: 'Hang és kép szinkronban',
   irany: 'Jó irányban áll, nem torz, nem vágott',
@@ -67,6 +81,9 @@ const KERDES = {
   nemteves: 'Beszéd közben nem állt le',
   lemarad: 'Legfeljebb 1 sor lemaradás',
   visszatalal: 'Improvizáció után visszatalált',
+  nezallo: 'Álló videón látszik az olvasás',
+  nezfekvo: 'Fekvő videón látszik az olvasás',
+  olvashato: 'Kényelmesen olvasható volt',
 };
 
 /**

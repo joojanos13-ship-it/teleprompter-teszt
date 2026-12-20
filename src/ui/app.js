@@ -5,6 +5,7 @@ import { t3, t4 } from './t3-t4.js';
 import { t5 } from './t5.js';
 import { t6 } from './t6.js';
 import { t7 } from './t7.js';
+import { nezesproba } from './gaze.js';
 import { eredmenylap, itelet, NEVEK } from './report.js';
 import { eszkozAdatok } from './device.js';
 import { eredmenyek, mindentTorol } from '../storage/store.js';
@@ -38,6 +39,7 @@ fo.append(
   t5(kapcsolo.be),
   t6(),
   t7(),
+  nezesproba(kapcsolo.be),
   el(
     'section',
     { className: 'kartya', id: 'eredmenylap' },

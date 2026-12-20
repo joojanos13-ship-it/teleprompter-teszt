@@ -2,7 +2,7 @@
 import { tamogatottVideo } from '../recorder/formats.js';
 import { vanFelismero } from '../recognizer/recognizer.js';
 
-export const VERZIO = '0.3 (2026. 12. 20.)';
+export const VERZIO = '0.4 (2026. 12. 20.)';
 
 /** @returns {Promise<[string, string][]>} */
 export async function eszkozAdatok() {

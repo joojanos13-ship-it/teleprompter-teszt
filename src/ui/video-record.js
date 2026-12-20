@@ -18,15 +18,20 @@ const MERES_MP = 0.04;
  * @param {import('../tempo/profile.js').Profil} b.profil
  * @param {boolean} b.szunet figyelje-e a szüneteket
  * @param {number} b.max leghosszabb felvétel (mp)
+ * @param {number} [b.vonal] az olvasási vonal helye a szövegdobozban (0–1)
+ * @param {string} [b.osztaly] a színpad további osztályai
+ * @param {boolean} [b.vegenLeall] a szöveg végén magától leáll
+ * @param {(sz: Szinpad, nezet: PrompterNezet) => Promise<void>} [b.elokeszit] a kamera indulása után, a felvétel előtt fut
  */
 export async function videoFelvetel(b) {
   const sz = new Szinpad({ video: true });
+  if (b.osztaly) sz.gyoker.className += ' ' + b.osztaly;
   const video = /** @type {HTMLVideoElement} */ (sz.video);
   /** @type {MediaStream|null} */ let stream = null;
   /** @type {Hangmero|null} */ let mero = null;
   /** @type {(() => void)[]} */ const takarit = [];
   try {
-    const nezet = new PrompterNezet(sz.doboz, b.szoveg, { vonal: 0.28 });
+    const nezet = new PrompterNezet(sz.doboz, b.szoveg, { vonal: b.vonal ?? 0.28 });
     takarit.push(() => nezet.bezar());
     const ora = new ProfilOra(b.profil, b.szoveg.szavak);
     nezet.mutat(0, 0, 1);
@@ -50,6 +55,7 @@ export async function videoFelvetel(b) {
       });
       if (!megis) throw new Error('A kamera fekete képet adott, ezért nem indult el a felvétel. Vedd le a takarót a kameráról, és próbáld újra.');
     }
+    if (b.elokeszit) await b.elokeszit(sz, nezet);
     mero = new Hangmero(stream);
     const figyelo = new Szunetfigyelo();
 
@@ -99,6 +105,7 @@ export async function videoFelvetel(b) {
     let kockakVege = 0;
     if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(kocka);
 
+    let vegenOta = 0;
     let ok = '';
     await new Promise((kesz) => {
       const vege = (/** @type {string} */ miert) => {
@@ -123,6 +130,10 @@ export async function videoFelvetel(b) {
           ora.lep(dt, b.szunet ? { beszel: figyelo.beszel, hangHossz: figyelo.hangHossz(t) } : null);
           nezet.mutat(ora.hely, Math.min(b.szoveg.szavak.length - 1, Math.floor(ora.hely)), dt);
           if (felvevo.r?.state === 'inactive') vege('a felvevő magától leállt');
+          // Vége van, ha a szöveg elfogyott, vagy az utolsó mondatnál tartósan csend van.
+          const hatra = b.szoveg.szavak.length - ora.hely;
+          vegenOta = hatra <= 1.5 || (hatra <= 8 && b.szunet && !figyelo.beszel) ? vegenOta + dt : 0;
+          if (b.vegenLeall && vegenOta > 3.5) vege('véget ért a szöveg');
           if (t >= b.max) vege('letelt az idő');
         }),
       );

@@ -8,6 +8,12 @@ import { eredmenyek, ujMeres } from '../storage/store.js';
 import { kartya } from './card.js';
 import { videoFelvetel } from './video-record.js';
 
+/** A görgetés tempója a T3 mérése szerint, ha van ilyen. */
+export function mertTempo() {
+  const mert = eredmenyek().t3?.profil?.meres?.szotagMp;
+  return { mert, tempo: mert ? Math.min(7, Math.max(3.5, mert)) : 5.2 };
+}
+
 /** @param {() => boolean} javitas */
 export function t5(javitas) {
   const k = kartya({
@@ -28,8 +34,7 @@ export function t5(javitas) {
   k.vezerles(
     k.gomb('● Indítás', async () => {
       const szoveg = feldolgoz(SZUNETES);
-      const mert = eredmenyek().t3?.profil?.meres?.szotagMp;
-      const tempo = mert ? Math.min(7, Math.max(3.5, mert)) : 5.2;
+      const { mert, tempo } = mertTempo();
       const e = await videoFelvetel({
         allas: 'allo',
         javitas: javitas(),
