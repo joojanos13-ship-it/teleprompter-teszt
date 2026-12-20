@@ -1,5 +1,6 @@
 // Hol tartson a prompter felvétel közben? Tiszta logika, képernyő nélkül.
 import { helyzet, szoIndex, szunetben } from '../tempo/profile.js';
+import { elozoMondat } from './sentences.js';
 
 /** Hangolható értékek, másodpercben. Szimulált felolvasásokon ez adta a legkisebb átlagos csúszást. */
 export const ORA = {
@@ -99,18 +100,20 @@ export class ProfilOra {
    * @returns {number} a szó sorszáma, ahonnan folytatja
    */
   mondatVissza() {
-    const itt = Math.floor(this.hely);
-    let i = this.mondatEleje(Math.min(this.szavak.length - 1, itt));
-    if (i > 0 && itt - i < 2) i = this.mondatEleje(i - 1);
-    this.t = Math.max(0, this.profil.szavak[i].start - 0.001);
-    this.szunetbenVolt = false;
+    const i = elozoMondat(this.szavak, this.itt);
+    this.ide(i);
     return i;
   }
 
-  /** @param {number} i */
-  mondatEleje(i) {
-    while (i > 0 && this.szavak[i - 1].szunet < 2) i--;
-    return i;
+  /** Az i. szó elejére áll. @param {number} i */
+  ide(i) {
+    this.t = Math.max(0, this.profil.szavak[i].start - 0.001);
+    this.szunetbenVolt = false;
+  }
+
+  /** A soron lévő szó. A ráhagyás azért kell, mert ugrás után egy hajszállal a szó eleje előtt áll. */
+  get itt() {
+    return Math.floor(this.hely + 0.02);
   }
 
   /** A szó sorszáma, törtrésszel. */
