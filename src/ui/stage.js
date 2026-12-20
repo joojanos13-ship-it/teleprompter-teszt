@@ -62,21 +62,33 @@ export class Szinpad {
 
   /** Teljes képernyő és rögzített állás. Ha a telefon nem engedi, megkéri a felhasználót. @param {'allo'|'fekvo'} allas */
   async allas(allas) {
-    try {
-      await this.gyoker.requestFullscreen({ navigationUI: 'hide' });
-      await /** @type {any} */ (screen.orientation).lock(allas === 'allo' ? 'portrait' : 'landscape');
-    } catch {}
-    const jo = () => matchMedia(allas === 'allo' ? '(orientation: portrait)' : '(orientation: landscape)').matches;
+    // A telefon a teljes képernyő vagy az elforgatás kérésére néha nem válaszol. Ezért egyikre sem várunk sokáig.
+    this.nagy('Képernyő beállítása…');
+    /** @type {string[]} */ const naplo = [];
+    /** @param {string} nev @param {() => Promise<any>} fn */
+    const lepes = async (nev, fn) => {
+      const valasz = await Promise.race([
+        (async () => fn())().then(() => 'rendben', (h) => h?.name || 'hiba'),
+        var_(2000).then(() => 'nem válaszolt'),
+      ]);
+      naplo.push(`${nev}: ${valasz}`);
+    };
+    await lepes('teljes képernyő', () => this.gyoker.requestFullscreen({ navigationUI: 'hide' }));
+    await lepes('elforgatás', () => /** @type {any} */ (screen.orientation).lock(allas === 'allo' ? 'portrait' : 'landscape'));
+    const jo = () => (allas === 'allo' ? innerHeight >= innerWidth : innerWidth >= innerHeight);
     let megis = false;
+    for (let k = 0; k < 10 && !jo(); k++) await var_(100);
     if (!jo()) {
       this.nagy(
         allas === 'allo' ? 'Fordítsd álló helyzetbe a telefont!' : 'Fordítsd fekvő helyzetbe a telefont!',
         el('button', { className: 'gomb', onclick: () => (megis = true) }, 'Indítás így is'),
       );
       while (!jo() && !megis) await var_(150);
-      this.nagy(null);
     }
+    this.nagy(null);
     await var_(500);
+    naplo.push(`képernyő: ${innerWidth}×${innerHeight}${megis ? ' (indítás így is)' : ''}`);
+    return naplo.join('; ');
   }
 
   bezar() {

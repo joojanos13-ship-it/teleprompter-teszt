@@ -1,5 +1,6 @@
 // Közös videófelvétel a T1 és a T5 teszthez.
 import { kamera, Felvevo, lezar } from '../recorder/camera.js';
+import { kepEllenorzes } from '../recorder/brightness.js';
 import { Hangmero } from '../tempo/audio.js';
 import { Szunetfigyelo } from '../tempo/pause.js';
 import { ProfilOra } from '../prompter/clock.js';
@@ -29,13 +30,26 @@ export async function videoFelvetel(b) {
     takarit.push(() => nezet.bezar());
     const ora = new ProfilOra(b.profil, b.szoveg.szavak);
     nezet.mutat(0, 0, 1);
-    await sz.allas(b.allas);
+    const inditas = await sz.allas(b.allas);
     sz.nagy('Kamera indul…');
     const kam = await kamera(video, b.allas, b.javitas);
     stream = kam.stream;
     nezet.meretez();
     nezet.mutat(0, 0, 1);
     takarit.push(await ebren());
+
+    const kep = await kepEllenorzes(video);
+    if (kep.fekete) {
+      const megis = await new Promise((kesz) => {
+        sz.nagy(
+          'A kamera fekete képet ad.',
+          el('p', { className: 'takaro-sugo' }, 'Nézd meg, nincs-e letakarva a lencse, nincs-e elhúzva a kis kameratakaró, és nincs-e letiltva a kamera a billentyűzeten.'),
+          el('button', { className: 'gomb fo', onclick: () => kesz(false) }, 'Vissza, megnézem'),
+          el('button', { className: 'gomb', onclick: () => kesz(true) }, 'Felvétel így is'),
+        );
+      });
+      if (!megis) throw new Error('A kamera fekete képet adott, ezért nem indult el a felvétel. Vedd le a takarót a kameráról, és próbáld újra.');
+    }
     mero = new Hangmero(stream);
     const figyelo = new Szunetfigyelo();
 
@@ -118,7 +132,7 @@ export async function videoFelvetel(b) {
     sz.nagy('Mentés…');
     const felvetel = await felvevo.leall();
     if (!felvetel.blob.size) throw new Error('A felvétel üres lett. ' + felvetel.hibak.join('; '));
-    return { felvetel, kam, fps, gorbe, naplo, figyelo, lepes: MERES_MP, vege: ok };
+    return { felvetel, kam, kep, inditas, fps, gorbe, naplo, figyelo, lepes: MERES_MP, vege: ok };
   } finally {
     takarit.forEach((f) => f());
     mero?.bezar();
@@ -138,8 +152,16 @@ export function kepMeret(url) {
   });
 }
 
-/** Lejátszó, mentés és megosztás. @param {Blob} blob @param {string} nev @param {(s:string)=>void} uzen */
-export function videoEredmeny(blob, nev, uzen) {
+/** A Chrome ennél nagyobb fájlt nem ad át más appnak (a Chromium forrása szerint 50 MB). */
+const MEGOSZTAS_MAX = 50 * 1024 * 1024;
+
+/** Lejátszó, mentés és megosztás. @param {Blob} blob @param {string} nev */
+export function videoEredmeny(blob, nev) {
+  const nagy = blob.size > MEGOSZTAS_MAX;
+  const uzenet = el('p', { className: 'uzenet', hidden: !nagy, role: 'status' });
+  if (nagy) {
+    uzenet.textContent = `Ez a videó ${(blob.size / 1e6).toFixed(0)} MB, a böngésző csak kb. 50 MB-ig tud közvetlenül megosztani. Mentsd a telefonra, és a Galériából oszd meg.`;
+  }
   const url = URL.createObjectURL(blob);
   const kiterj = blob.type.includes('mp4') ? 'mp4' : 'webm';
   const d = new Date();
@@ -150,23 +172,26 @@ export function videoEredmeny(blob, nev, uzen) {
     { className: 'video-eredmeny' },
     el('video', { src: url, controls: true, playsInline: true }),
     el('a', { className: 'gomb fo', href: url, download: fajlnev }, 'Mentés a telefonra'),
-    el(
+    !nagy && el(
       'button',
       {
         className: 'gomb',
         onclick: async () => {
+          uzenet.hidden = true;
           try {
             const fajl = new File([blob], fajlnev, { type: blob.type });
             if (!navigator.canShare?.({ files: [fajl] })) throw new Error('nem támogatott');
             await navigator.share({ files: [fajl] });
           } catch (h) {
             if (/** @type {any} */ (h).name === 'AbortError') return;
-            uzen('A közvetlen megosztás nem ment (nagy fájlnál ez előfordul). Mentsd a telefonra, és a Galériából oszd meg.');
+            uzenet.textContent = 'A közvetlen megosztás nem ment. Mentsd a telefonra, és a Galériából oszd meg.';
+            uzenet.hidden = false;
           }
         },
       },
       'Megosztás',
     ),
+    uzenet,
   );
   return { elem, url, fajlnev };
 }

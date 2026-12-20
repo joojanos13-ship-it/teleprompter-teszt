@@ -14,9 +14,9 @@ export function t1(allas, javitas) {
   const k = kartya({
     id,
     cim: `T1 · Videófelvétel, ${nev}`,
-    mire: 'Elég jó-e a böngésző felvétele ahhoz, hogy posztold? A szöveg nem kerül bele a videóba.',
+    mire: 'Elég jó-e a böngésző felvétele ahhoz, hogy posztold? Ezt a telefonodon csináld. A szöveg nem kerül bele a videóba.',
     lepesek: [
-      allas === 'allo' ? 'Tartsd a telefont állítva.' : 'Kapcsold be a telefon elforgatását, és tartsd fektetve.',
+      allas === 'allo' ? 'Tartsd a telefont állítva.' : 'Kapcsold be a telefon elforgatását, fordítsd fekvőbe, és csak utána indítsd el. Végig tartsd fektetve.',
       'Az elején és a végén tapsolj egyet, ebből látszik, hogy a hang és a kép együtt van-e.',
       'Beszélj 2 percig. A felvétel 2 percnél magától leáll.',
       'Nézd vissza, mentsd a telefonra (a T2-höz kell), és válaszolj a kérdésekre.',
@@ -33,18 +33,22 @@ export function t1(allas, javitas) {
       const szoveg = feldolgoz(KETPERCES);
       const e = await videoFelvetel({ allas, javitas: javitas(), szoveg, profil: atlagProfil(szoveg.szavak), szunet: false, max: 120 });
       const { felvetel: f, kam } = e;
-      const ki = videoEredmeny(f.blob, `teleprompter-teszt-${id}`, (s) => k.uzen(s));
+      const ki = videoEredmeny(f.blob, `teleprompter-teszt-${id}`);
       if (regiUrl) URL.revokeObjectURL(regiUrl);
       regiUrl = ki.url;
       k.eredmenyHely.replaceChildren(ki.elem);
       const kep = await kepMeret(ki.url);
       if (!/^[1-9]/.test(kep)) {
         k.uzen('A kész fájlban nem találtam képet. Ez fontos eredmény: nézd vissza, és másold be az eredménylapot így is.');
+      } else if (f.hossz < 100) {
+        k.uzen(`Ez a felvétel csak ${f.hossz.toFixed(0)} mp lett. Az értékeléshez vedd fel újra, 2 percig.`);
       }
       ujMeres(id, [
         ['Kép a kész fájlban', kep],
+        ['Indítás', e.inditas],
         ['Kamera', kam.kiserletek.join('; ')],
         ['Kamera beállítása', `${kam.beallitas.width}×${kam.beallitas.height}, ${Math.round(kam.beallitas.frameRate || 0)} kép/mp, ${/** @type {any} */ (kam.beallitas).resizeMode || '?'}`],
+        ['Kép a kamerából', e.kep.fekete ? 'FEKETE' : `rendben (fényerő ${e.kep.atlag.toFixed(0)}/255)`],
         ['Mért képkocka', e.fps ? e.fps.toFixed(1) + ' kép/mp' : 'nem mérhető'],
         ['Formátum', `${f.nev} (${f.mime})`],
         ['Hossz és méret', `${f.hossz.toFixed(0)} mp, ${(f.blob.size / 1e6).toFixed(1)} MB, ${((f.blob.size * 8) / f.hossz / 1e6).toFixed(1)} Mbit/s`],
