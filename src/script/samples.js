@@ -45,6 +45,15 @@ Utoljára olvass egy hosszabb részt egyben. Itt az a kérdés, hogy a program b
 
 Köszönöm, ennyi volt a szünetek próbája.`;
 
+/** Nézéspróba: kb. fél perc, rövid szavakkal, mert keskeny sávban fut. */
+export const NEZO = `Fél percben elmondom, miért jobb egy rövid videó, mint egy hosszú.
+
+Aki rövid videót lát, az végig is nézi. Egy dolgot mondasz el benne, és azt meg is jegyzi. Ha többet akarsz, csinálj még egyet holnap.
+
+Nem kell hozzá stúdió. Elég egy ablak, egy csendes szoba és egy jó mondat. Beszélj úgy, mintha egy barátod ülne veled szemben.
+
+Próbáld ki még ma. Vedd fel, nézd vissza, és tedd ki. Holnap már könnyebb lesz.`;
+
 /** T6: élő szókövetés, benne improvizációval. */
 export const ELO = `Ez a szöveg az élő szókövetést próbálja ki. Olvasd nyugodtan, a megszokott tempódban, és figyeld, hogy a kiemelés veled tart-e.
 
