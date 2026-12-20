@@ -9,6 +9,9 @@ export class Kilepett extends Error {
   }
 }
 
+/** A telefon a teljes képernyő vagy az elforgatás kérésére néha nem válaszol. Ezért egyikre sem várunk sokáig. @param {() => Promise<any>} fn */
+const lepes = (fn) => Promise.race([(async () => fn())().catch(() => {}), var_(2000)]);
+
 /** @type {Szinpad|null} */ let nyitott = null;
 
 /** A Vissza gombnál az útvonalkezelő hívja. */
@@ -87,12 +90,15 @@ export class Szinpad {
     this.nagy(null);
   }
 
+  /** Teljes képernyő, ha a böngésző engedi. */
+  teljesKepernyo() {
+    return lepes(() => this.gyoker.requestFullscreen({ navigationUI: 'hide' }));
+  }
+
   /** Teljes képernyő és rögzített állás. Ha a telefon nem engedi, megkéri a felhasználót. @param {'allo'|'fekvo'} allas */
   async allas(allas) {
-    // A telefon a teljes képernyő vagy az elforgatás kérésére néha nem válaszol. Ezért egyikre sem várunk sokáig.
     this.nagy('Képernyő beállítása…');
-    const lepes = (/** @type {() => Promise<any>} */ fn) => Promise.race([(async () => fn())().catch(() => {}), var_(2000)]);
-    await lepes(() => this.gyoker.requestFullscreen({ navigationUI: 'hide' }));
+    await this.teljesKepernyo();
     await lepes(() => /** @type {any} */ (screen.orientation).lock(allas === 'allo' ? 'portrait' : 'landscape'));
     const jo = () => (allas === 'allo' ? innerHeight >= innerWidth : innerWidth >= innerHeight);
     let megis = false;

@@ -32,14 +32,23 @@ export function hibaSzoveg(h) {
   return /** @type {any} */ (t)[h?.name] || h?.message || String(h);
 }
 
-/** Ébren tartja a képernyőt. @returns {Promise<() => void>} */
+/** Ébren tartja a képernyőt. Ha az app a háttérbe kerül, a böngésző elengedi, ezért visszatéréskor újra kéri. @returns {Promise<() => void>} */
 export async function ebren() {
-  try {
-    const z = await navigator.wakeLock.request('screen');
-    return () => void z.release();
-  } catch {
-    return () => {};
-  }
+  /** @type {any} */ let zar = null;
+  let kell = true;
+  const ker = async () => {
+    if (document.hidden) return;
+    const z = await navigator.wakeLock?.request('screen').catch(() => null);
+    if (kell) zar = z;
+    else z?.release();
+  };
+  document.addEventListener('visibilitychange', ker);
+  await ker();
+  return () => {
+    kell = false;
+    document.removeEventListener('visibilitychange', ker);
+    zar?.release();
+  };
 }
 
 /** 95 → „1:35” @param {number} mp */

@@ -5,6 +5,15 @@ import { el } from './dom.js';
 /** Fekvő telefonnál melyik szélen van a szelfikamera? 90 fok: a telefon teteje balra néz. @param {number} fok */
 export const kameraOldal = (fok) => (fok === 270 ? 'jobb' : 'bal');
 
+/** Feliratos csúszka. @param {string} nev @param {number} ertek @param {number} min @param {number} max @param {number} lepes @param {(ertek:number) => void} fn */
+export const csuszka = (nev, ertek, min, max, lepes, fn) =>
+  el(
+    'label',
+    { className: 'csuszka' },
+    el('span', {}, nev),
+    el('input', { type: 'range', min, max, step: lepes, value: ertek, oninput: (/** @type {any} */ e) => fn(Number(e.target.value)) }),
+  );
+
 /**
  * @param {import('./stage.js').Szinpad} sz
  * @param {import('../prompter/view.js').PrompterNezet} nezet
@@ -26,32 +35,20 @@ export function szovegsav(sz, nezet, allas) {
   };
 
   /** @param {string} nev @param {'betu'|'szelesseg'|'vonal'|'hatter'} kulcs @param {number} min @param {number} max @param {number} lepes */
-  const csuszka = (nev, kulcs, min, max, lepes) =>
-    el(
-      'label',
-      { className: 'csuszka' },
-      el('span', {}, nev),
-      el('input', {
-        type: 'range',
-        min,
-        max,
-        step: lepes,
-        value: sav[kulcs],
-        oninput: (/** @type {any} */ e) => {
-          sav[kulcs] = Number(e.target.value);
-          rajzol();
-          beallit({ [allas]: sav });
-        },
-      }),
-    );
+  const cs = (nev, kulcs, min, max, lepes) =>
+    csuszka(nev, sav[kulcs], min, max, lepes, (ertek) => {
+      sav[kulcs] = ertek;
+      rajzol();
+      beallit({ [allas]: sav });
+    });
 
   const panel = el(
     'div',
     { className: 'panel', hidden: true },
-    csuszka('Betűméret', 'betu', 20, 60, 2),
-    csuszka('Sáv szélessége', 'szelesseg', 6, 16, 0.4),
-    csuszka('Olvasási vonal helye', 'vonal', 0.1, 0.9, 0.05),
-    csuszka('Háttér sötétsége', 'hatter', 0, 1, 0.05),
+    cs('Betűméret', 'betu', 20, 60, 2),
+    cs('Sáv szélessége', 'szelesseg', 6, 16, 0.4),
+    cs('Olvasási vonal helye', 'vonal', 0.1, 0.9, 0.05),
+    cs('Háttér sötétsége', 'hatter', 0, 1, 0.05),
   );
   sz.gyoker.append(panel);
   rajzol();

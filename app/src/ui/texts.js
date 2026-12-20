@@ -36,7 +36,7 @@ export async function listaOldal() {
             { className: 'lista' },
             ...mind.map((i) => el('li', {}, el('a', { href: '#/szoveg/' + i.id }, el('b', {}, cimke(i)), el('span', {}, tenyek(i))))),
           )
-        : el('p', { className: 'ures' }, 'Még nincs szöveged. Illeszd be az első posztodat, olvasd fel egyszer próbaképp, és már veheted is fel.'),
+        : el('p', { className: 'ures' }, 'Még nincs szöveged. Illeszd be az első posztodat, olvasd fel egyszer próbaképp, és már veheted is fel. A szövegek azon a készüléken maradnak, ahol beírtad őket.'),
       el('a', { className: 'gomb fo', href: '#/szoveg/uj' }, 'Új szöveg'),
       felvetelek.length > 0 && el('a', { className: 'gomb', href: '#/videok' }, `Videóim (${felvetelek.length})`),
       el('p', { className: 'sugo-szoveg' }, `Az app változata: ${VALTOZAT}`),
@@ -58,6 +58,7 @@ export async function szovegOldal(id) {
   const adat = el('p', { className: 'tenyek' });
   const proba = el('a', { className: 'gomb', href: '#/proba/' + id }, 'Próba');
   const felvetel = el('a', { className: 'gomb', href: '#/felvetel/' + id }, 'Felvétel');
+  const prompter = el('a', { className: 'gomb', href: '#/prompter/' + id }, 'Prompter külön kamerához');
 
   let torolve = false;
   let idozito = 0;
@@ -74,7 +75,7 @@ export async function szovegOldal(id) {
     const ures = !t.szoveg.szavak.length;
     adat.textContent = ures ? '' : tenyek(most);
     // A következő lépés a kiemelt: próba nélkül a próba, utána a felvétel.
-    for (const g of [proba, felvetel]) g.hidden = ures;
+    for (const g of [proba, felvetel, prompter]) g.hidden = ures;
     proba.classList.toggle('fo', t.allapot === 'nincs');
     felvetel.classList.toggle('fo', t.allapot !== 'nincs');
     felvetel.textContent = t.allapot === 'nincs' ? 'Felvétel próba nélkül' : 'Felvétel';
@@ -114,6 +115,7 @@ export async function szovegOldal(id) {
       el('p', { className: 'sugo-szoveg' }, 'A szögletes zárójelbe írt utasítás látszik felvételkor, de nem kell kimondani.'),
       proba,
       felvetel,
+      prompter,
       torloGomb('Szöveg törlése', 'Biztosan törlöd a szöveget és a próbáját?', async () => {
         torolve = true;
         await irasTorles(id);

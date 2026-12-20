@@ -2,6 +2,7 @@
 import { megszakadtak } from '../storage/db.js';
 import { el, hibaSzoveg } from './dom.js';
 import { fejlec } from './header.js';
+import { prompterOldal } from './prompter.js';
 import { probaOldal } from './rehearsal.js';
 import { szinpadElhagyas } from './stage.js';
 import { listaOldal, szovegOldal } from './texts.js';
@@ -16,6 +17,7 @@ const UTAK = {
   szoveg: szovegOldal,
   proba: probaOldal,
   felvetel: felvetelOldal,
+  prompter: prompterOldal,
   videok: videokOldal,
   video: videoOldal,
 };
