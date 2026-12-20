@@ -1,5 +1,6 @@
 // Minden a készüléken marad, az IndexedDB-ben: szövegek, próbák hangja, videók.
 // A videó másodpercenként, darabokban kerül ide, ezért megszakadásnál sem vész el.
+import { egybeMp4 } from '../recorder/mp4.js';
 
 /**
  * @typedef {Object} Proba
@@ -136,7 +137,8 @@ export const videoTorles = (id) =>
 /** A videó egyetlen fájlként. @param {Video} v @returns {Promise<Blob>} */
 export async function videoFajl(v) {
   const d = await muvelet('darabok', 'readonly', (t) => t('darabok').getAll(darabjai(v.id)));
-  return new Blob(d, { type: v.tipus.split(';')[0] });
+  const fajl = new Blob(d, { type: v.tipus.split(';')[0] });
+  return fajl.type === 'video/mp4' ? egybeMp4(fajl) : fajl;
 }
 
 /** Folyamatos mentés felvétel közben. */
