@@ -1,0 +1,15 @@
+{
+  "name": "Teleprompter",
+  "short_name": "Teleprompter",
+  "description": "A tempódhoz igazodó teleprompter, videófelvétellel.",
+  "lang": "hu",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#102622",
+  "theme_color": "#102622",
+  "icons": [
+    { "src": "ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
