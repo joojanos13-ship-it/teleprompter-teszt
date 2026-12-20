@@ -8,6 +8,8 @@ export const ORA = {
   turelem: 0.6, // ennyit vár a mondat végén, ha az előző mondat még tart
   igazitas: 1.8, // ennél messzebbi szünethez nem ugrik
 };
+// Kipróbálva és elvetve (2026. 12.): hosszú csendnél a legközelebbi bekezdésvégre ugrani. Megakadás nélküli
+// szimulációban javított, de ha a beszélő a mondatvégek 15%-ánál megakad, az átlagos csúszás 6,7 szóról 10,5-re nőtt.
 
 export const TEMPO = { min: 0.7, max: 1.3 };
 
