@@ -138,6 +138,8 @@ textarea {
 
 .video-eredmeny video { display: block; width: 100%; max-height: 70vh; background: #000; border-radius: 8px; margin-bottom: 12px; }
 
+h3 { font-size: 19px; margin: 12px 0 8px; }
+
 /* ---- Színpad ---- */
 .szinpad {
   position: fixed;
@@ -204,6 +206,26 @@ textarea {
 .takaro .gomb { max-width: 320px; margin: 0; }
 .takaro:has(.takaro-sugo) { background: rgb(0 0 0 / .93); }
 .takaro-sugo { margin: 0; max-width: 520px; font-size: 19px; font-weight: 400; line-height: 1.4; }
+
+/* ---- Keskeny szövegsáv a kamera mellett (nézéspróba) ---- */
+.sav { --betu: 30px; }
+.sav .szoveg-doboz {
+  position: absolute;
+  flex: none;
+  width: min(88vw, calc(var(--betu) * 8.4));
+  height: calc(var(--betu) * 1.25 * 4.4);
+  background: rgb(0 0 0 / .6);
+}
+.sav-allo .szoveg-doboz { top: env(safe-area-inset-top); left: 50%; transform: translateX(-50%); text-align: center; }
+.sav-fekvo .szoveg-doboz { top: 50%; left: env(safe-area-inset-left); transform: translateY(-50%); }
+.sav-jobb .szoveg-doboz { left: auto; right: env(safe-area-inset-right); }
+.sav .prompter-lap { font-size: var(--betu); line-height: 1.25; padding: 0 6px; overflow-wrap: anywhere; }
+.sav .prompter p { margin-bottom: .35em; }
+.sav .prompter span.most { background: none; color: inherit; }
+.sav .olvasasi-vonal { display: none; }
+.sav .felso { order: 1; margin-top: auto; background: none; }
+.sav .gombsor { order: 2; margin-top: 0; }
+.sav.felveszi .elonezet { opacity: .25; }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .videos .szoveg-doboz { flex-basis: 52%; }
