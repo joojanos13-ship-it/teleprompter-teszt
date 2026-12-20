@@ -9,6 +9,13 @@ const KULCS = 'teleprompter-beallitas-v1';
  * @property {number} vonal      az olvasási vonal helye a sávban, 0–1
  * @property {number} hatter     a sáv hátterének sötétsége, 0–1
  *
+ * @typedef {Object} PrompterBeallitas  a két képernyős módé
+ * @property {'elo'|'tempo'} kovetes
+ * @property {number} betu       képpont
+ * @property {number} szelesseg  a szöveg szélessége a képernyő százalékában
+ * @property {number} vonal      az olvasási vonal helye, 0–1
+ * @property {boolean} tukor     tükrözött szöveg prompterüveghez
+ *
  * @typedef {Object} Beallitas
  * @property {'allo'|'fekvo'} allas
  * @property {Sav} allo
@@ -17,6 +24,7 @@ const KULCS = 'teleprompter-beallitas-v1';
  * @property {boolean} vegen     magától leáll-e a szöveg végén
  * @property {boolean} javitas   zajszűrés és hangerő-kiegyenlítés
  * @property {number} varakozas  ennyi másodperc van hátralépni az indítás után
+ * @property {PrompterBeallitas} prompter
  * @property {number} [szotagMp] a legutóbbi próba tempója
  */
 
@@ -29,6 +37,7 @@ export const ALAP = {
   vegen: true,
   javitas: true,
   varakozas: 0,
+  prompter: { kovetes: 'elo', betu: 64, szelesseg: 70, vonal: 0.3, tukor: false },
 };
 
 /** @returns {Beallitas} */
@@ -39,7 +48,7 @@ export function beallitas() {
   } catch {
     // sérült adat: marad az alap
   }
-  return { ...ALAP, ...m, allo: { ...ALAP.allo, ...m.allo }, fekvo: { ...ALAP.fekvo, ...m.fekvo } };
+  return { ...ALAP, ...m, allo: { ...ALAP.allo, ...m.allo }, fekvo: { ...ALAP.fekvo, ...m.fekvo }, prompter: { ...ALAP.prompter, ...m.prompter } };
 }
 
 /** @param {Partial<Beallitas>} valtozas */
