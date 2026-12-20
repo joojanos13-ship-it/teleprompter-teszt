@@ -98,6 +98,10 @@ function moofOlvas(d, eltolas, savok, trex, reszek) {
     const alapMeret = jel & 16 ? kov() : alap[2];
     const alapJel = jel & 32 ? kov() : alap[3];
 
+    // Ha a darabban ennek a sávnak nincs mintája, az ideje sem érvényes.
+    const trunok = dobozok(d, traf.adat, traf.veg).filter((b) => b.tipus === 'trun');
+    if (!trunok.some((b) => d.getUint32(b.adat + 4))) continue;
+
     const tfdt = gyerek(d, traf, 'tfdt');
     const ido = d.getUint8(tfdt.adat) ? Number(d.getBigUint64(tfdt.adat + 4)) : d.getUint32(tfdt.adat + 4);
     if (sav.kezdet === null) sav.kezdet = sav.ido = ido;
@@ -109,7 +113,7 @@ function moofOlvas(d, eltolas, savok, trex, reszek) {
       sav.hosszak[u] = uj;
     }
 
-    for (const trun of dobozok(d, traf.adat, traf.veg).filter((b) => b.tipus === 'trun')) {
+    for (const trun of trunok) {
       const tj = d.getUint32(trun.adat) & 0xffffff;
       const db = d.getUint32(trun.adat + 4);
       if (!(tj & 1) || tj & 0x800) throw new Error('nem támogatott mintasor');
@@ -140,26 +144,57 @@ function moofOlvas(d, eltolas, savok, trex, reszek) {
 function hosszal(d, b, hely0, hely1, hossz) {
   const m = new Uint8Array(d.buffer.slice(d.byteOffset + b.kezd, d.byteOffset + b.veg));
   const v = new DataView(m.buffer);
-  const a = b.adat - b.kezd;
-  if (v.getUint8(a)) v.setBigUint64(a + hely1, BigInt(hossz));
-  else v.setUint32(a + hely0, hossz);
+  hosszIr(v, b.adat - b.kezd, hely0, hely1, hossz);
   return m;
 }
 
+/** @param {DataView} v @param {number} a a tartalom kezdete @param {number} hely0 @param {number} hely1 @param {number} hossz */
+function hosszIr(v, a, hely0, hely1, hossz) {
+  if (v.getUint8(a)) v.setBigUint64(a + hely1, BigInt(hossz));
+  else v.setUint32(a + hely0, hossz);
+}
+
 /**
- * @param {Blob} blob
- * @returns {Promise<Blob>} ha a fájl nem darabolt MP4, vagy nem érthető, az eredeti
+ * @param {Blob} blob @param {number} hossz  a felvétel mért hossza (mp), tartaléknak
+ * @returns {Promise<{fajl: Blob, jelentes: string}>} a jelentés a videó oldalán látszik, hogy telefonon is kiderüljön, mi történt
  */
-export async function egybeMp4(blob) {
+export async function egybeMp4(blob, hossz) {
   try {
-    return (await epit(blob)) || blob;
-  } catch (h) {
-    console.warn('Az MP4 átrendezése nem sikerült, marad az eredeti.', h);
-    return blob;
+    return (await epit(blob)) || { fajl: blob, jelentes: 'eredeti, nem kellett átrendezni' };
+  } catch (/** @type {any} */ h) {
+    console.warn('Az MP4 átrendezése nem sikerült.', h);
+    const ok = h?.message || String(h);
+    const fajl = await hosszJavit(blob, hossz).catch(() => null);
+    return fajl ? { fajl, jelentes: `csak a hossz javítva (${ok})` } : { fajl: blob, jelentes: `eredeti (${ok})` };
   }
 }
 
-/** @param {Blob} blob @returns {Promise<Blob|null>} */
+/** Tartalék: a darabolt fájl elejére beírja a hosszt. @param {Blob} blob @param {number} hossz @returns {Promise<Blob|null>} */
+async function hosszJavit(blob, hossz) {
+  for (let o = 0; o + 8 <= blob.size; ) {
+    const f = fejlec(new DataView(await blob.slice(o, o + 16).arrayBuffer()), 0);
+    if (f.meret < f.fej || o + f.meret > blob.size) return null;
+    if (f.tipus === 'moov') {
+      const d = new DataView(await blob.slice(o, o + f.meret).arrayBuffer());
+      const egyseg = (/** @type {Doboz} */ b) => d.getUint32(b.adat + (d.getUint8(b.adat) ? 20 : 12));
+      const benne = dobozok(d, f.fej);
+      const mvhd = benne.find((b) => b.tipus === 'mvhd');
+      if (!mvhd) return null;
+      const film = Math.round(hossz * egyseg(mvhd));
+      hosszIr(d, mvhd.adat, 16, 24, film);
+      for (const trak of benne.filter((b) => b.tipus === 'trak')) {
+        hosszIr(d, gyerek(d, trak, 'tkhd').adat, 20, 28, film);
+        const mdhd = gyerek(d, gyerek(d, trak, 'mdia'), 'mdhd');
+        hosszIr(d, mdhd.adat, 16, 24, Math.round(hossz * egyseg(mdhd)));
+      }
+      return new Blob([blob.slice(0, o), d, blob.slice(o + f.meret)], { type: blob.type });
+    }
+    o += f.meret;
+  }
+  return null;
+}
+
+/** @param {Blob} blob @returns {Promise<{fajl: Blob, jelentes: string}|null>} */
 async function epit(blob) {
   const olvas = async (/** @type {number} */ tol, /** @type {number} */ ig) => new DataView(await blob.slice(tol, ig).arrayBuffer());
   /** @type {DataView|null} */ let ftyp = null;
@@ -263,5 +298,9 @@ async function epit(blob) {
   const helyek = reszek.map((r) => (hely += r.ig - r.tol) - (r.ig - r.tol));
   const mdat = doboz('mdat');
   new DataView(mdat.buffer).setUint32(0, 8 + ossz);
-  return new Blob([ftyp, moovEpit(helyek), mdat, ...reszek.map((r) => blob.slice(r.tol, r.ig))], { type: blob.type });
+  const savHosszak = vannak.map((s) => (media(s) / s.egyseg).toFixed(1)).join(' és ');
+  return {
+    fajl: new Blob([ftyp, moovEpit(helyek), mdat, ...reszek.map((r) => blob.slice(r.tol, r.ig))], { type: blob.type }),
+    jelentes: `átrendezve, ${(teljes / filmEgyseg).toFixed(1)} mp (a sávok ${savHosszak} mp)`,
+  };
 }
