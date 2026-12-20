@@ -201,7 +201,9 @@ textarea {
   font-weight: 700;
   background: rgb(0 0 0 / .72);
 }
-.takaro .gomb { max-width: 320px; }
+.takaro .gomb { max-width: 320px; margin: 0; }
+.takaro:has(.takaro-sugo) { background: rgb(0 0 0 / .93); }
+.takaro-sugo { margin: 0; max-width: 520px; font-size: 19px; font-weight: 400; line-height: 1.4; }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .videos .szoveg-doboz { flex-basis: 52%; }
