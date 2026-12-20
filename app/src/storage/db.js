@@ -134,11 +134,11 @@ export const videoTorles = (id) =>
     t('darabok').delete(darabjai(id));
   });
 
-/** A videó egyetlen fájlként. @param {Video} v @returns {Promise<Blob>} */
+/** A videó egyetlen fájlként. @param {Video} v @returns {Promise<{fajl: Blob, jelentes: string}>} */
 export async function videoFajl(v) {
   const d = await muvelet('darabok', 'readonly', (t) => t('darabok').getAll(darabjai(v.id)));
   const fajl = new Blob(d, { type: v.tipus.split(';')[0] });
-  return fajl.type === 'video/mp4' ? egybeMp4(fajl) : fajl;
+  return fajl.type === 'video/mp4' ? egybeMp4(fajl, v.hossz) : { fajl, jelentes: 'eredeti ' + fajl.type };
 }
 
 /** Folyamatos mentés felvétel közben. */
