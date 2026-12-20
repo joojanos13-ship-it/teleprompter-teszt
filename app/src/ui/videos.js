@@ -136,6 +136,18 @@ export async function videoOldal(id) {
   };
   const vanIras = !!(await iras(v.irasId));
 
+  // Ha a telefon elveszi a hangot a Chrome-tól, a lejátszó indítás után azonnal megállhat. Egyszer lehet véletlen koppintás is.
+  const lejatszo = el('video', { src: url, controls: true, playsInline: true, preload: 'metadata' });
+  let indult = 0;
+  let azonnal = 0;
+  lejatszo.addEventListener('play', () => (indult = performance.now()));
+  lejatszo.addEventListener('pause', () => {
+    azonnal = !lejatszo.ended && performance.now() - indult < 1500 ? azonnal + 1 : 0;
+    if (azonnal >= 2) {
+      uzen('A telefon rögtön megállítja a lejátszást, valószínűleg egy másik app vagy a Bluetooth miatt. A felvétel ettől még ép: mentsd a telefonra, és nézd meg a Galériában.');
+    }
+  });
+
   return {
     elem: el(
       'div',
@@ -143,9 +155,9 @@ export async function videoOldal(id) {
       fejlec(v.cim, '#/videok'),
       v.allapot === 'megszakadt' && el('p', { className: 'uzenet' }, 'Ez a felvétel váratlanul megszakadt. Ami elkészült belőle, azt megőriztem. Nézd meg, meddig jó.'),
       v.allapot === 'kesz' && v.ok && el('p', { className: 'uzenet' }, `A felvétel leállt: ${v.ok}. Ami addig elkészült, megvan.`),
-      el('video', { src: url, controls: true, playsInline: true, preload: 'metadata' }),
-      adat,
+      lejatszo,
       sav,
+      adat,
       el(
         'a',
         {

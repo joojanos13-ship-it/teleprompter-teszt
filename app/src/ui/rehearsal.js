@@ -1,6 +1,6 @@
 // Próba: hangfelvétel → tempóprofil → visszajátszás és javítás.
 import { feldolgoz } from '../script/words.js';
-import { hangFeldolgozas, Hangmero } from '../tempo/audio.js';
+import { hangFeldolgozas, HangLejatszo, Hangmero } from '../tempo/audio.js';
 import { beszedSzakaszok } from '../tempo/vad.js';
 import { illesztHanghoz } from '../tempo/align.js';
 import { helyzet, szoIndex } from '../tempo/profile.js';
@@ -154,9 +154,7 @@ async function visszajatszas(i, blob) {
   let profil = javitott(proba.profil, javitas);
   const ALAP = 'Ha a kiemelés elcsúszik, koppints arra a szóra, amit éppen hallasz.';
   const sz = new Szinpad({ sugo: ALAP });
-  const url = URL.createObjectURL(blob);
-  const audio = new Audio(url);
-  const most = () => audio.currentTime;
+  const lejatszo = new HangLejatszo(blob);
   const mentes = async () => {
     profil = javitott(proba.profil, javitas);
     vissza.disabled = !javitas.length;
@@ -165,8 +163,10 @@ async function visszajatszas(i, blob) {
   const nezet = new PrompterNezet(sz.doboz, szoveg, {
     vonal: 0.4,
     onKoppintas: (n) => {
-      const t = Math.max(0, most() - (audio.paused ? 0 : REAKCIO));
-      if (helyenVan(profil, n, most())) {
+      const most = lejatszo.most;
+      const t = Math.max(0, most - (lejatszo.szol ? REAKCIO : 0));
+      if (!most) return; // még nem indult el, nincs mihez igazítani
+      if (helyenVan(profil, n, most)) {
         sz.sugo.textContent = 'Ez a szó a helyén van, nem kell javítani.';
         return;
       }
@@ -183,25 +183,40 @@ async function visszajatszas(i, blob) {
   });
   vissza.disabled = !javitas.length;
   try {
+    sz.sugo.textContent = 'Hang betöltése…';
+    await sz.kell(lejatszo.betolt());
+    sz.sugo.textContent = ALAP;
     await sz.kell(
-      new Promise((kesz, nem) => {
-        sz.gomb('−5 mp', 'halk', () => (audio.currentTime = Math.max(0, audio.currentTime - 5)));
-        const lejatszo = sz.gomb('Szünet', 'halk', () => (audio.paused ? audio.play() : audio.pause()));
-        audio.onplay = () => (lejatszo.textContent = 'Szünet');
-        audio.onpause = () => (lejatszo.textContent = 'Lejátszás');
+      new Promise((kesz) => {
+        sz.gomb('−5 mp', 'halk', () => lejatszo.ugrik(lejatszo.most - 5));
+        const indito = sz.gomb('Szünet', 'halk', () => {
+          if (lejatszo.szol) return lejatszo.megall();
+          sz.sugo.textContent = ALAP;
+          lejatszo.indul();
+        });
         sz.gomb('Kész', 'fo', () => kesz(null));
+        let elozo = -1;
+        let all = 0; // mióta nem halad a hang, pedig szólnia kellene (mp)
         stop = animal((dt) => {
-          const t = most();
-          sz.ido(t, audio.duration || profil.hossz);
+          const t = lejatszo.most;
+          all = lejatszo.szol && t === elozo ? all + dt : 0;
+          elozo = t;
+          if (all > 2) {
+            lejatszo.megall();
+            all = 0;
+            sz.sugo.textContent = 'A telefon nem engedi a hangot. Zárd be a többi hangot használó appot, vagy kapcsold ki a Bluetooth-t, aztán nyomd meg a Lejátszás gombot.';
+          }
+          const felirat = lejatszo.szol ? 'Szünet' : 'Lejátszás';
+          if (indito.textContent !== felirat) indito.textContent = felirat;
+          sz.ido(t, lejatszo.hossz);
           nezet.mutat(helyzet(profil, t), szoIndex(profil, t), dt);
         });
-        audio.play().catch(nem);
+        lejatszo.indul();
       }),
     );
   } finally {
     stop();
-    audio.pause();
-    URL.revokeObjectURL(url);
+    lejatszo.bezar();
     nezet.bezar();
     sz.bezar();
   }
