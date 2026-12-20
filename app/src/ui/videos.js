@@ -2,6 +2,8 @@
 import { iras, irasMentes, szabadHely, video, videoFajl, videok, videoModositas, videoTorles } from '../storage/db.js';
 import { beallit, beallitas, szotagMp } from '../storage/settings.js';
 import { tempoterv } from '../tempo/plan.js';
+import { blokkok, srt, szoIdok, vtt } from '../tempo/subtitles.js';
+import { feldolgoz } from '../script/words.js';
 import { datum, el, gomb, megabajt, perc, torloGomb, uzenosav } from './dom.js';
 import { fejlec } from './header.js';
 import { videoFelvetel } from './record.js';
@@ -137,8 +139,26 @@ export async function videoOldal(id) {
   };
   const vanIras = !!(await iras(v.irasId));
 
+  // Felirat a felvétel hangjából. A lejátszóban is látszik, így rögtön kiderül, jó helyen jár-e.
+  /** @type {import('../tempo/subtitles.js').Blokk[]|null} */ let feliratok = null;
+  let feliratHiba = '';
+  if (v.felirat) {
+    try {
+      const szavak = feldolgoz(v.felirat.szoveg).szavak;
+      feliratok = blokkok(szavak, szoIdok(szavak, v.felirat, v.hossz));
+    } catch (/** @type {any} */ h) {
+      feliratHiba = h?.message || String(h);
+    }
+  }
+  const vttUrl = feliratok ? URL.createObjectURL(new Blob([vtt(feliratok)], { type: 'text/vtt' })) : '';
+  const srtUrl = feliratok ? URL.createObjectURL(new Blob([srt(feliratok)], { type: 'application/x-subrip' })) : '';
+
   // Ha a telefon elveszi a hangot a Chrome-tól, a lejátszó indítás után azonnal megállhat. Egyszer lehet véletlen koppintás is.
-  const lejatszo = el('video', { src: url, controls: true, playsInline: true, preload: 'metadata' });
+  const lejatszo = el(
+    'video',
+    { src: url, controls: true, playsInline: true, preload: 'metadata' },
+    feliratok && el('track', { kind: 'subtitles', srclang: 'hu', label: 'Magyar', src: vttUrl, default: true }),
+  );
   let indult = 0;
   let azonnal = 0;
   lejatszo.addEventListener('play', () => (indult = performance.now()));
@@ -187,6 +207,19 @@ export async function videoOldal(id) {
           }
         }, uzen),
       nagy && el('p', { className: 'sugo-szoveg' }, 'A böngésző kb. 50 MB-ig tud közvetlenül megosztani, ez nagyobb. Mentsd a telefonra, és a Galériából oszd meg.'),
+      feliratok &&
+        el(
+          'a',
+          {
+            className: 'gomb',
+            href: srtUrl,
+            download: nev.replace(/\.[^.]+$/, '') + '.hu_HU.srt',
+            onclick: () => uzen('A feliratfájl a Letöltések mappába kerül. A Facebookon a videó feltöltésekor a Feliratok résznél töltheted fel.'),
+          },
+          'Felirat mentése',
+        ),
+      feliratok && el('p', { className: 'sugo-szoveg' }, 'A felirat a szövegedből készül, a felvétel hangjához igazítva: ami nincs a szövegben, az nem kerül bele. Fájlból a Facebook és a YouTube tölt be feliratot, az Instagram nem.'),
+      feliratHiba && el('p', { className: 'sugo-szoveg' }, feliratHiba),
       vanIras && el('a', { className: 'gomb', href: '#/felvetel/' + v.irasId }, 'Újra felveszem'),
       torloGomb('Videó törlése', 'Biztosan törlöd ezt a videót?', async () => {
         await videoTorles(id);
@@ -194,6 +227,12 @@ export async function videoOldal(id) {
       }, uzen),
       el('p', { className: 'sugo-szoveg' }, `A fájl: ${jelentes}. Az app változata: ${VALTOZAT}`),
     ),
-    elhagy: () => URL.revokeObjectURL(url),
+    elhagy: () => {
+      URL.revokeObjectURL(url);
+      if (feliratok) {
+        URL.revokeObjectURL(vttUrl);
+        URL.revokeObjectURL(srtUrl);
+      }
+    },
   };
 }

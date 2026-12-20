@@ -6,7 +6,9 @@ import { Szunetfigyelo } from '../tempo/pause.js';
 import { ProfilOra } from '../prompter/clock.js';
 import { PrompterNezet } from '../prompter/view.js';
 import { Mozdulat } from '../prompter/gestures.js';
-import { VideoIro, maradjonMeg } from '../storage/db.js';
+import { VideoIro, maradjonMeg, videoModositas } from '../storage/db.js';
+import { NEMA_DB } from '../tempo/vad.js';
+import { profilTempo } from '../tempo/subtitles.js';
 import { Kilepett, Szinpad, animal } from './stage.js';
 import { szovegsav } from './band.js';
 import { ebren, el, var_ } from './dom.js';
@@ -108,7 +110,14 @@ export async function videoFelvetel(b) {
     const most = () => (performance.now() - t0) / 1000;
     const ora = new ProfilOra(b.profil, b.szoveg.szavak, b.iras.tempo ?? 1);
     figyelo.indul(0, mero.szint());
-    const meres = setInterval(() => figyelo.mer(most(), mero.szint()), MERES_MP * 1000);
+    // A hangerőt a felirathoz is megőrzi: ebből derül ki utólag, mikor hangzottak el a szavak.
+    /** @type {number[]} */ const gorbe = [];
+    const meres = setInterval(() => {
+      const t = most();
+      const s = mero.szint();
+      figyelo.mer(t, s);
+      gorbe[Math.round(t / MERES_MP)] = Math.round(s * 10) / 10;
+    }, MERES_MP * 1000);
     takarit.push(() => clearInterval(meres));
 
     const ok = await new Promise((kesz) => {
@@ -152,6 +161,10 @@ export async function videoFelvetel(b) {
     const hossz = await felvevo.leall();
     const id = await iro.vege(hossz, ok);
     if (!id) throw new Error('A felvétel üres lett. ' + [ok, ...felvevo.hibak].filter(Boolean).join('; '));
+    // A kimaradt mérések (például egy akadás) helyére az előző érték kerül.
+    for (let k = 0; k < gorbe.length; k++) gorbe[k] ??= k ? gorbe[k - 1] : NEMA_DB;
+    const mpSzotag = profilTempo(b.profil, b.szoveg.szavak) / ora.tempo;
+    await videoModositas(id, { felirat: { gorbe, lepes: MERES_MP, szoveg: b.iras.szoveg, meddig: ora.hely, mpSzotag } }).catch(() => {});
     return { id, tempo: ora.tempo };
   } catch (h) {
     if (h instanceof Kilepett) return null;
