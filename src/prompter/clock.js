@@ -42,6 +42,9 @@ export class ProfilOra {
         cel = sz[j + 1].start - 0.001;
       }
     }
+    // A szöveg vége is megállóhely: különben visszaugrana az utolsó mondat elejére.
+    const veg = sz[sz.length - 1].end;
+    if (veg - this.t <= ORA.igazitas && veg - this.t < legjobb) cel = veg;
     if (cel !== null) this.t = cel;
   }
 
