@@ -117,6 +117,26 @@ export async function hangFeldolgozas(blob) {
   return { gorbe: hangeroGorbe(mono, MINTAVETEL), hossz: buf.duration, wav: wavba(mono, MINTAVETEL) };
 }
 
+/**
+ * Egy szakasz a próba WAV-hangjából, újrakódolás nélkül (részekre bontáshoz).
+ * @param {Blob} wav @param {number} tol @param {number} ig másodperc
+ * @returns {Promise<Blob|null>} null, ha nem az app által írt WAV
+ */
+export async function wavReszlet(wav, tol, ig) {
+  const fej = new DataView(await wav.slice(0, 44).arrayBuffer());
+  const szoveg = (/** @type {number} */ o) => String.fromCharCode(fej.getUint8(o), fej.getUint8(o + 1), fej.getUint8(o + 2), fej.getUint8(o + 3));
+  if (fej.byteLength < 44 || szoveg(0) !== 'RIFF' || szoveg(8) !== 'WAVE' || szoveg(36) !== 'data') return null;
+  if (fej.getUint16(20, true) !== 1 || fej.getUint16(22, true) !== 1 || fej.getUint16(34, true) !== 16) return null;
+  const sr = fej.getUint32(24, true);
+  const minta = (wav.size - 44) / 2;
+  const a = Math.max(0, Math.min(minta, Math.floor(tol * sr)));
+  const b = Math.max(a, Math.min(minta, Math.ceil(ig * sr)));
+  const uj = new DataView(await wav.slice(0, 44).arrayBuffer());
+  uj.setUint32(4, 36 + (b - a) * 2, true);
+  uj.setUint32(40, (b - a) * 2, true);
+  return new Blob([uj.buffer, wav.slice(44 + a * 2, 44 + b * 2)], { type: 'audio/wav' });
+}
+
 /** A felvett webm-ben nem lehet megbízhatóan tekerni, a WAV-ban igen. @param {Float32Array} m @param {number} sr */
 function wavba(m, sr) {
   const b = new ArrayBuffer(44 + m.length * 2);
