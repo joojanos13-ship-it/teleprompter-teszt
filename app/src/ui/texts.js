@@ -4,6 +4,7 @@ import { szotagMp } from '../storage/settings.js';
 import { tempoterv } from '../tempo/plan.js';
 import { el, gomb, perc, torloGomb, uzenosav } from './dom.js';
 import { fejlec } from './header.js';
+import { VALTOZAT } from '../valtozat.js';
 
 /** Cím híján a szöveg első szavai. @param {{cim:string, szoveg:string}} i */
 export function cimke(i) {
@@ -38,6 +39,7 @@ export async function listaOldal() {
         : el('p', { className: 'ures' }, 'Még nincs szöveged. Illeszd be az első posztodat, olvasd fel egyszer próbaképp, és már veheted is fel.'),
       el('a', { className: 'gomb fo', href: '#/szoveg/uj' }, 'Új szöveg'),
       felvetelek.length > 0 && el('a', { className: 'gomb', href: '#/videok' }, `Videóim (${felvetelek.length})`),
+      el('p', { className: 'sugo-szoveg' }, `Az app változata: ${VALTOZAT}`),
     ),
   };
 }

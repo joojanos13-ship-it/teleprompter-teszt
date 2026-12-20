@@ -6,6 +6,7 @@ import { probaOldal } from './rehearsal.js';
 import { szinpadElhagyas } from './stage.js';
 import { listaOldal, szovegOldal } from './texts.js';
 import { felvetelOldal, videoOldal, videokOldal } from './videos.js';
+import { VALTOZAT } from '../valtozat.js';
 
 /** @typedef {{elem: HTMLElement, elhagy?: () => any}} Oldal */
 
@@ -59,6 +60,23 @@ if (/FBAN|FBAV|Instagram|; wv\)/i.test(navigator.userAgent)) {
   bajok.push('Az oldal egy másik app beépített böngészőjében nyílt meg. Másold ki a címet, és nyisd meg a Google Chrome-ban.');
 }
 for (const b of bajok) fo.before(el('p', { className: 'uzenet baj', role: 'alert' }, b));
+
+// A telefonon a lap napokig nyitva maradhat a régi változattal. Ha van újabb, felajánljuk a frissítést.
+/** @type {HTMLElement|null} */ let frissites = null;
+async function vanUjabb() {
+  if (frissites || document.hidden || !navigator.onLine) return;
+  const s = await fetch(new URL('../valtozat.js', import.meta.url), { cache: 'no-cache' }).then((v) => (v.ok ? v.text() : ''), () => '');
+  const uj = s.match(/VALTOZAT = '([^']+)'/)?.[1];
+  if (!uj || uj === VALTOZAT || frissites) return;
+  const frissit = async () => {
+    await most?.elhagy?.(); // a félbehagyott szöveg is mentődjön
+    location.reload();
+  };
+  frissites = el('p', { className: 'uzenet', role: 'status' }, 'Elkészült az app újabb változata. ', el('button', { className: 'gomb', type: 'button', onclick: frissit }, 'Frissítés'));
+  fo.before(/** @type {HTMLElement} */ (frissites));
+}
+document.addEventListener('visibilitychange', vanUjabb);
+addEventListener('hashchange', vanUjabb);
 
 addEventListener('hashchange', mutat);
 const mentett = await megszakadtak().catch(() => 0);

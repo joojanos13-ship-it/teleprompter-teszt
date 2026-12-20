@@ -6,6 +6,7 @@ import { datum, el, gomb, megabajt, perc, torloGomb, uzenosav } from './dom.js';
 import { fejlec } from './header.js';
 import { videoFelvetel } from './record.js';
 import { cimke } from './texts.js';
+import { VALTOZAT } from '../valtozat.js';
 
 /** 10 Mbit/mp videó és hang, bájt/mp. */
 const BAJT_MP = 1.6e6;
@@ -122,7 +123,7 @@ export async function videoOldal(id) {
   const v = await video(id);
   if (!v || v.allapot === 'folyamatban') return null;
   const { elem: sav, uzen } = uzenosav();
-  const blob = await videoFajl(v);
+  const { fajl: blob, jelentes } = await videoFajl(v);
   const url = URL.createObjectURL(blob);
   const d = new Date(v.kezdet);
   const ket = (/** @type {number} */ x) => String(x).padStart(2, '0');
@@ -191,6 +192,7 @@ export async function videoOldal(id) {
         await videoTorles(id);
         location.replace('#/videok');
       }, uzen),
+      el('p', { className: 'sugo-szoveg' }, `A fájl: ${jelentes}. Az app változata: ${VALTOZAT}`),
     ),
     elhagy: () => URL.revokeObjectURL(url),
   };
