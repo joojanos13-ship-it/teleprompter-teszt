@@ -203,6 +203,22 @@ main video { display: block; width: 100%; max-height: 66vh; margin-bottom: 12px;
 .sav-fekvo .csuszka input { height: 30px; }
 .sav-jobb .panel { right: 52%; left: 12px; }
 
+/* ---- Két képernyős mód: csak a szöveg, a vezérlők mozdulatlanságnál eltűnnek ---- */
+.nagy { --betu: 64px; --szelesseg: 70; --hasab: calc(var(--szelesseg) * 1%); touch-action: none; }
+.nagy .szoveg-doboz { position: absolute; inset: 0; }
+.nagy .prompter-lap { width: var(--hasab); max-width: none; padding: 0 0 0 calc(var(--betu) * .55); font-size: var(--betu); line-height: 1.3; overflow-wrap: anywhere; }
+.nagy .prompter span.most { background: none; color: inherit; }
+.nagy .olvasasi-vonal { left: calc((100% - var(--hasab)) / 2); margin-top: calc(var(--betu) * -.22); border-width: calc(var(--betu) * .22); border-left-width: calc(var(--betu) * .34); border-right: 0; }
+.tukros .szoveg-doboz { transform: scaleX(-1); }
+.nagy .felso, .nagy .sugo, .nagy .gombsor { z-index: 1; background: rgb(0 0 0 / .85); transition: opacity .3s; }
+.nagy .gombsor { flex-wrap: wrap; justify-content: center; }
+.nagy .gombsor .gomb { flex: 0 1 auto; width: auto; min-width: 92px; padding: 10px 12px; }
+.nagy.rejtve, .nagy.rejtve .prompter [data-i] { cursor: none; }
+.rejtve .felso, .rejtve .sugo, .rejtve .gombsor { opacity: 0; pointer-events: none; }
+.nagy .panel { z-index: 1; right: 16px; left: auto; width: min(420px, calc(100% - 32px)); }
+.lepesek { margin: 0 0 16px; padding-left: 24px; }
+.lepesek li { margin-bottom: 8px; }
+
 @media (orientation: landscape) and (max-height: 520px) {
   .gombsor { padding: 8px 12px; }
   .gombsor .gomb { min-height: 50px; }
