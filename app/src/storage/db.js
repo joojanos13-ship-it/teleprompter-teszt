@@ -29,6 +29,7 @@ import { egybeMp4 } from '../recorder/mp4.js';
  * @property {number} meret     bájt
  * @property {string} [ok]      miért ért véget
  * @property {boolean} [mentve] elindította-e már a mentést vagy a megosztást
+ * @property {import('../tempo/subtitles.js').FeliratAdat} [felirat] a felirathoz mért hangerő
  */
 
 /** @type {Promise<IDBDatabase>|null} */ let nyitva = null;
@@ -104,6 +105,8 @@ export const irasTorles = (id) =>
 
 /** A próba hangja. @param {string} id @param {Blob} blob */
 export const hangMentes = (id, blob) => muvelet('hangok', 'readwrite', (t) => t('hangok').put(blob, id));
+/** @param {string} id */
+export const hangTorles = (id) => muvelet('hangok', 'readwrite', (t) => t('hangok').delete(id));
 /** @param {string} id @returns {Promise<Blob|undefined>} */
 export const hang = (id) => muvelet('hangok', 'readonly', (t) => t('hangok').get(id));
 
