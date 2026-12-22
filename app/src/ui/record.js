@@ -8,6 +8,7 @@ import { PrompterNezet } from '../prompter/view.js';
 import { Mozdulat } from '../prompter/gestures.js';
 import { VideoIro, maradjonMeg, videoModositas } from '../storage/db.js';
 import { NEMA_DB } from '../tempo/vad.js';
+import { rovidSzunetekkel } from '../tempo/profile.js';
 import { profilTempo } from '../tempo/subtitles.js';
 import { Kilepett, Szinpad, animal } from './stage.js';
 import { szovegsav } from './band.js';
@@ -108,7 +109,7 @@ export async function videoFelvetel(b) {
 
     const t0 = performance.now();
     const most = () => (performance.now() - t0) / 1000;
-    const ora = new ProfilOra(b.profil, b.szoveg.szavak, b.iras.tempo ?? 1);
+    const ora = new ProfilOra(szunet ? rovidSzunetekkel(b.profil) : b.profil, b.szoveg.szavak, b.iras.tempo ?? 1);
     figyelo.indul(0, mero.szint());
     // A hangerőt a felirathoz is megőrzi: ebből derül ki utólag, mikor hangzottak el a szavak.
     /** @type {number[]} */ const gorbe = [];

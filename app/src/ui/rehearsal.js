@@ -5,7 +5,7 @@ import { beszedSzakaszok } from '../tempo/vad.js';
 import { illesztHanghoz } from '../tempo/align.js';
 import { helyzet, szoIndex } from '../tempo/profile.js';
 import { helyenVan, javitott, REAKCIO } from '../tempo/correct.js';
-import { tempoterv } from '../tempo/plan.js';
+import { probaJegyzet, tempoterv } from '../tempo/plan.js';
 import { Felvevo, hangKeres, lezar } from '../recorder/camera.js';
 import { PrompterNezet } from '../prompter/view.js';
 import { hang, hangMentes, iras, irasMentes } from '../storage/db.js';
@@ -13,6 +13,7 @@ import { beallit, beallitas, szotagMp } from '../storage/settings.js';
 import { Szinpad, animal } from './stage.js';
 import { datum, ebren, el, gomb, perc, uzenosav } from './dom.js';
 import { fejlec } from './header.js';
+import { cimke } from './texts.js';
 
 const MAX_PROBA = 15 * 60;
 
@@ -29,12 +30,18 @@ export async function probaOldal(id) {
     if (!most) return;
     const t = tempoterv(most, szotagMp());
     const lejatszhato = t.allapot === 'friss' && (await hang(id));
+    const j = most.proba && t.allapot === 'friss' ? probaJegyzet(t.profil, t.szoveg.szavak) : { ujra: [], csend: [] };
+    const helyek = (/** @type {string[]} */ h) => h.map((x) => `„${x}”`).join(', ');
     allapot.replaceChildren(
       ...(most.proba
         ? [
             el('p', { className: 'tenyek' }, `Legutóbbi próba: ${datum(most.proba.mikor)}, ${perc(most.proba.profil.hossz)}`),
             t.allapot === 'atirt' &&
               el('p', { className: 'uzenet' }, 'A próba óta átírtad a szöveget. A változatlan részek tempója megmaradt, az új részt megbecsültem. Ha sokat változott, csinálj új próbát.'),
+            j.ujra.length > 0 &&
+              el('p', { className: 'uzenet' }, `Úgy hallottam, hogy itt újrakezdted: ${helyek(j.ujra)}. A félbehagyott részt kihagytam, az utolsó elmondás számít.`),
+            j.csend.length > 0 &&
+              el('p', { className: 'uzenet' }, `Itt sokáig csend volt, mielőtt folytattad: ${helyek(j.csend)}. A várakozást a felvételnél lerövidítem. Ha ott bakiztál, hallgasd vissza, és ha elcsúszik a kiemelés, csinálj új próbát.`),
             lejatszhato && gomb('Visszajátszás és javítás', '', async () => (await visszajatszas(most, /** @type {Blob} */ (lejatszhato)), frissit()), uzen),
             el('a', { className: 'gomb fo', href: '#/felvetel/' + id }, 'Tovább a felvételhez'),
           ].filter((x) => !!x)
@@ -83,7 +90,8 @@ export async function probaOldal(id) {
       'div',
       {},
       fejlec('Próba', '#/szoveg/' + id),
-      el('p', {}, 'Olvasd fel egyszer hangosan a teljes szöveget, úgy, ahogy a videóban mondanád. Ebből tanulja meg az app a tempódat és a szüneteidet. Kép nem készül.'),
+      el('p', { className: 'tenyek' }, cimke(i)),
+      el('p', {}, 'Olvasd fel egyszer hangosan a teljes szöveget, úgy, ahogy a videóban mondanád. Ebből tanulja meg az app a tempódat és a szüneteidet. Kép nem készül. Ha belebakizol, várj egy kicsit, és kezdd újra a mondatot az elejétől: az app az utolsó elmondást veszi figyelembe.'),
       sav,
       allapot,
       indito,
