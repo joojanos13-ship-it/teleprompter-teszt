@@ -3,6 +3,24 @@ import { feldolgoz } from '../script/words.js';
 import { atlagProfil } from './profile.js';
 import { atultet, javitott } from './correct.js';
 
+/** Ennél hosszabb csend a próbában már gyanús: lehet, hogy a beszélő megakadt vagy újrakezdte a mondatot. */
+export const GYANUS_CSEND = 1.8;
+
+/**
+ * Mit érdemes tudni a próbáról? A helyeket az ott kezdődő első néhány szó jelöli.
+ * @param {import('./profile.js').Profil} profil @param {import('../script/words.js').Szo[]} szavak
+ * @returns {{ujra: string[], csend: string[]}} ujra: innen kezdte újra; csend: ez előtt hallgatott sokáig
+ */
+export function probaJegyzet(profil, szavak) {
+  const innen = (/** @type {number} */ i) => szavak.slice(i, i + 4).map((s) => s.nyers).join(' ') + (i + 4 < szavak.length ? '…' : '');
+  /** @type {number[]} */ const kezdett = [...new Set(/** @type {any} */ (profil.meres)?.ujrakezdesek?.map((/** @type {{i:number}} */ u) => u.i) ?? [])];
+  const csend = [];
+  for (let i = 1; i < Math.min(szavak.length, profil.szavak.length); i++) {
+    if (profil.szavak[i].start - profil.szavak[i - 1].end >= GYANUS_CSEND && !kezdett.includes(i)) csend.push(innen(i));
+  }
+  return { ujra: kezdett.sort((a, b) => a - b).map(innen), csend };
+}
+
 /**
  * @param {Pick<import('../storage/db.js').Iras, 'szoveg'|'proba'>} iras
  * @param {number} szotagMp tempó, ha még nem volt próba

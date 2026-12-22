@@ -66,6 +66,25 @@ export function szunetben(p, t, minSzunet = 0.25) {
   return { vege: kov.start, hossz: kov.start - e.end, kov: i + 1 };
 }
 
+/**
+ * Felvételhez: a próba túl hosszú szünetei (elakadás, kihagyott baki) lerövidülnek. Ha a beszélő tényleg
+ * hosszan hallgat, a szünetfigyelés úgyis megvárja. A visszajátszáshoz az eredeti profil kell, mert az a hanghoz tartozik.
+ * @param {Profil} p @param {number} [max] a leghosszabb megmaradó szünet (mp)
+ * @returns {Profil}
+ */
+export function rovidSzunetekkel(p, max = 1.2) {
+  if (!p.szavak.length) return p;
+  let tol = Math.max(0, p.szavak[0].start - max);
+  let elozo = p.szavak[0].start;
+  const szavak = p.szavak.map((s) => {
+    tol += Math.max(0, s.start - elozo - max);
+    elozo = s.end;
+    return { start: s.start - tol, end: s.end - tol };
+  });
+  const vege = szavak[szavak.length - 1].end;
+  return { ...p, hossz: vege + Math.min(max, Math.max(0, p.hossz - elozo)), szavak };
+}
+
 /** Egyenes arányban másik hanghoz nyújtja a profilt (az első szó elejétől az utolsó szó végéig).
  * @param {Profil} p @param {number} ujEleje @param {number} ujVege @returns {Profil} */
 export function nyujtott(p, ujEleje, ujVege) {
