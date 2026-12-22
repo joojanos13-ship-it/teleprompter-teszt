@@ -5,6 +5,7 @@ import { ProfilOra } from './clock.js';
 import { BongeszoFelismero } from '../recognizer/recognizer.js';
 import { Hangmero } from '../tempo/audio.js';
 import { Szunetfigyelo } from '../tempo/pause.js';
+import { rovidSzunetekkel } from '../tempo/profile.js';
 
 const MERES_MP = 0.04;
 const HALOZATI_MAX = 3; // ennyi egymás utáni hálózati hiba után feladja az élő követést
@@ -96,7 +97,7 @@ export class TempoHajto {
    * @param {MediaStream|null} stream null: mikrofon nélkül, a csendre nem áll meg
    */
   constructor(profil, szavak, tempo, stream) {
-    this.ora = new ProfilOra(profil, szavak, tempo);
+    this.ora = new ProfilOra(stream ? rovidSzunetekkel(profil) : profil, szavak, tempo);
     this.ora.all = true;
     this.stream = stream;
     this.figyelo = new Szunetfigyelo();

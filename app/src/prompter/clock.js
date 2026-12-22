@@ -24,6 +24,8 @@ export class ProfilOra {
     this.profil = profil;
     this.szavak = szavak;
     this.t = 0;
+    /** Ameddig a képernyőn eljutott. Magától nem ugrik ennél hátrébb: ha előreszaladt, megvárja a beszélőt. */
+    this.elol = 0;
     this.tempo = 1;
     this.allitTempo(tempo);
     this.all = false; // kézi megállítás
@@ -66,6 +68,12 @@ export class ProfilOra {
    */
   lep(dt, hang) {
     if (this.all) return;
+    this.halad(dt, hang);
+    this.elol = Math.max(this.elol, this.t);
+  }
+
+  /** @param {number} dt @param {{beszel:boolean, hangHossz:number}|null} hang */
+  halad(dt, hang) {
     if (hang) {
       if (this.beszelt && !hang.beszel) this.igazit();
       this.beszelt = hang.beszel;
@@ -110,6 +118,7 @@ export class ProfilOra {
   /** Az i. szó elejére áll. @param {number} i */
   ide(i) {
     this.t = Math.max(0, this.profil.szavak[i].start - 0.001);
+    this.elol = this.t;
     this.szunetbenVolt = false;
   }
 
@@ -120,7 +129,7 @@ export class ProfilOra {
 
   /** A szó sorszáma, törtrésszel. */
   get hely() {
-    return helyzet(this.profil, this.t);
+    return helyzet(this.profil, Math.max(this.t, this.elol));
   }
 
   /** Legfeljebb ennyi szó van hátra. */
